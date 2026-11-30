@@ -53,6 +53,8 @@ export function ListRecycleBin():Promise<main.Folder>;
 
 export function MediaInfo(arg1:string,arg2:boolean):Promise<media.Info>;
 
+export function MissingFolders(arg1:Array<string>):Promise<Array<string>>;
+
 export function NativeMenu(arg1:Array<string>,arg2:boolean):Promise<void>;
 
 export function OpenItem(arg1:string):Promise<string>;

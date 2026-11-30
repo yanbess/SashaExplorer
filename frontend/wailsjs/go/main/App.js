@@ -90,6 +90,10 @@ export function MediaInfo(arg1, arg2) {
   return window['go']['main']['App']['MediaInfo'](arg1, arg2);
 }
 
+export function MissingFolders(arg1) {
+  return window['go']['main']['App']['MissingFolders'](arg1);
+}
+
 export function NativeMenu(arg1, arg2) {
   return window['go']['main']['App']['NativeMenu'](arg1, arg2);
 }

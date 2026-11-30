@@ -8,6 +8,10 @@ All notable changes to this project are written here. The format follows
 
 ### Added
 
+- Folders that no longer exist are forgotten everywhere: their tabs close in
+  all groups, and they leave the sidebar, the history, the back and forward
+  lists, and the remembered views. Folders on a drive or share that cannot be
+  reached are kept.
 - Tab groups in the sidebar: each shows its own tabs and split, General always
   exists, tabs move between groups by drag or from their menu, and groups can
   be reordered.

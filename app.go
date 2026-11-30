@@ -431,6 +431,12 @@ func (a *App) Resolve(path string) (Location, error) {
 	return Location{Folder: filepath.Dir(entry.Path), Select: entry.Path}, nil
 }
 
+// MissingFolders returns the folders of paths that no longer exist, while
+// their drive or share is there.
+func (a *App) MissingFolders(paths []string) []string {
+	return files.Missing(paths)
+}
+
 // Stat describes one item.
 func (a *App) Stat(path string) (files.Entry, error) {
 	return files.Stat(path)

@@ -445,13 +445,19 @@
       return true
     } catch (e) {
       if (token !== tab.token) return false
-      if (tab.shown === null) {
+      const fresh = tab.shown === null
+      if (fresh) {
         tab.path = path
         tab.shown = path
         tab.error = errorText(e)
       } else {
         showToast(errorText(e))
       }
+      // A folder that is gone is forgotten; a new tab on it closes, so the
+      // error is told the other way.
+      checkMissing([path]).then((missing) => {
+        if (fresh && missing.length > 0) showToast(errorText(e))
+      })
       return false
     } finally {
       if (token === tab.token) tab.loading = false
@@ -486,6 +492,7 @@
       if (token !== tab.token) return
       tab.entries = []
       tab.error = errorText(e)
+      checkMissing([tab.path])
     }
   }
 
@@ -545,6 +552,97 @@
 
   function addRecent(path: string) {
     recent = [path, ...recent.filter((item) => !samePath(item, path))].slice(0, MAX_RECENT)
+  }
+
+  // ----- Folders that are gone -----
+
+  /** Panes of every group: the shown one and those kept aside. */
+  function allPanes(): Pane[] {
+    return [...panes, ...groups.flatMap((group) => group.panes)]
+  }
+
+  /** Every folder the window remembers: the sidebar, the history, and the tabs
+   *  with their back and forward lists, in all groups. */
+  function rememberedFolders(): string[] {
+    const list = [...places, ...recent]
+    for (const pane of allPanes()) {
+      for (const tab of pane.tabs) list.push(tab.path, ...tab.back, ...tab.forward)
+    }
+    return list
+  }
+
+  let missingTimer: ReturnType<typeof setTimeout> | undefined
+
+  /** Asks which of the folders are gone, and forgets those everywhere. */
+  async function checkMissing(paths = rememberedFolders()): Promise<string[]> {
+    const seen = new Set<string>()
+    const unique = paths.filter((path) => {
+      const key = path.toLowerCase()
+      if (path === THIS_PC || path === RECYCLE_BIN || isDriveRoot(path) || seen.has(key)) return false
+      seen.add(key)
+      return true
+    })
+    if (unique.length === 0) return []
+    try {
+      const missing = (await api.MissingFolders(unique)) ?? []
+      if (missing.length > 0) forgetFolders(missing)
+      return missing
+    } catch {
+      // The next check asks again.
+      return []
+    }
+  }
+
+  /** Checks all remembered folders a moment later, once for a burst of calls. */
+  function scheduleMissingCheck() {
+    clearTimeout(missingTimer)
+    missingTimer = setTimeout(() => checkMissing(), 1000)
+  }
+
+  /** Takes folders that no longer exist, and the folders in them, out of the
+   *  sidebar, the history, the views of folders, the back and forward lists,
+   *  and closes the tabs that show them. */
+  function forgetFolders(gone: string[]) {
+    const prefixes = gone.map((path) => path.replace(/[\\/]+$/, '').toLowerCase() + '\\')
+    const isGone = (path: string) => {
+      if (path === THIS_PC || path === RECYCLE_BIN) return false
+      const key = path.replace(/[\\/]+$/, '').toLowerCase() + '\\'
+      return prefixes.some((prefix) => key.startsWith(prefix))
+    }
+    if (places.some(isGone)) places = places.filter((path) => !isGone(path))
+    if (recent.some(isGone)) recent = recent.filter((path) => !isGone(path))
+    for (const key of Object.keys(folderViews)) {
+      if (!key.startsWith('<') && isGone(key)) delete folderViews[key]
+    }
+    for (const pane of allPanes()) {
+      for (const tab of pane.tabs) {
+        if (tab.back.some(isGone)) tab.back = tab.back.filter((path) => !isGone(path))
+        if (tab.forward.some(isGone)) tab.forward = tab.forward.filter((path) => !isGone(path))
+      }
+    }
+    // Tabs of the shown group close as usual; those of the other groups go
+    // from their panes, and a pane left empty goes with them.
+    for (const pane of [...panes]) {
+      const ids = pane.tabs.filter((tab) => isGone(tab.path)).map((tab) => tab.id)
+      if (ids.length > 0) closeTabs(pane, ids)
+    }
+    for (const group of groups) {
+      if (!group.panes.some((pane) => pane.tabs.some((tab) => isGone(tab.path)))) continue
+      for (const pane of group.panes) {
+        const index = pane.tabs.findIndex((tab) => tab.id === pane.activeId)
+        const closing = pane.tabs.filter((tab) => isGone(tab.path))
+        for (const tab of closing) {
+          api.CancelFolderSizes(tab.id)
+          if (tab.search?.running) api.CancelSearch(tab.id)
+        }
+        pane.tabs = pane.tabs.filter((tab) => !isGone(tab.path))
+        if (!pane.tabs.some((tab) => tab.id === pane.activeId)) {
+          pane.activeId = pane.tabs[Math.min(Math.max(index, 0), pane.tabs.length - 1)]?.id ?? ''
+        }
+      }
+      group.panes = group.panes.filter((pane) => pane.tabs.length > 0)
+      if (!group.panes.some((pane) => pane.id === group.focusedId)) group.focusedId = group.panes[0]?.id ?? ''
+    }
   }
 
   function goBack(tab: Tab) {
@@ -1845,6 +1943,8 @@
           const tab = activeOf(pane)
           if (tab && !tab.search && samePath(tab.path, path)) refresh(tab)
         }
+        // A folder deleted, moved, or renamed here may be one the window remembers.
+        scheduleMissingCheck()
       }),
       EventsOn('open:paths', (paths: string[]) => openPaths(paths)),
       EventsOn('search:found', (found: { job: string; entries: Entry[] }) => {
@@ -1867,6 +1967,8 @@
       refreshClipboard()
       reloadDrives()
       refreshRecycleBin()
+      // Folders may have gone while the window was in the background.
+      if (ready) scheduleMissingCheck()
     }
     window.addEventListener('focus', onFocus)
     const endTabDrag = () => {
@@ -1966,6 +2068,9 @@
         showPanes(focus)
         undoState = await api.UndoState()
         ready = true
+        // Folders gone since the last run leave the tabs, the sidebar, the
+        // history, and the views of folders.
+        checkMissing([...rememberedFolders(), ...Object.keys(folderViews).filter((key) => !key.startsWith('<'))])
         if (startup.paths?.length) await openPaths(startup.paths)
         refreshClipboard()
         refreshRecycleBin()
