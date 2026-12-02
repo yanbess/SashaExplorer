@@ -45,7 +45,7 @@
   import { dropTarget, startNativeDrag, type DropHandler } from './drag'
   import FileIcon, { prefersWindowsIcon } from './FileIcon.svelte'
   import FolderThumb from './FolderThumb.svelte'
-  import { badgeColor, formatDate, formatSize, hasPicture, iconUrl, parentPath, thumbUrl, typeBadge } from './util'
+  import { formatDate, formatSize, hasPicture, iconUrl, parentPath, thumbUrl, typeBadge } from './util'
 
   interface Props {
     path: string
@@ -890,7 +890,7 @@
 {#snippet badge(entry: Entry)}
   {@const text = typeBadge(entry)}
   {#if text}
-    <span class="badge" class:tiny={view === 'icons'} style:background={badgeColor(entry.ext) || null}>{text}</span>
+    <span class="badge" class:tiny={view === 'icons'}>{text}</span>
   {/if}
 {/snippet}
 
@@ -1125,7 +1125,6 @@
     letter-spacing: 0.03em;
     pointer-events: none;
     box-shadow: 0 1px 3px rgb(0 0 0 / 35%);
-    text-shadow: 0 1px 1px rgb(0 0 0 / 35%);
   }
 
   .badge.tiny {
