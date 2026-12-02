@@ -45,7 +45,7 @@
   import { dropTarget, startNativeDrag, type DropHandler } from './drag'
   import FileIcon, { prefersWindowsIcon } from './FileIcon.svelte'
   import FolderThumb from './FolderThumb.svelte'
-  import { formatDate, formatSize, hasPicture, iconUrl, parentPath, thumbUrl } from './util'
+  import { formatDate, formatSize, hasPicture, iconUrl, parentPath, thumbUrl, typeBadge } from './util'
 
   interface Props {
     path: string
@@ -665,14 +665,14 @@
   function imageFailed(event: Event) {
     const image = event.currentTarget as HTMLImageElement
     image.style.visibility = 'hidden'
-    image.parentElement?.classList.add('no-image')
+    image.closest('.thumb')?.classList.add('no-image')
   }
 
   /** A thumbnail that failed can come later, at a new address. */
   function imageLoaded(event: Event) {
     const image = event.currentTarget as HTMLImageElement
     image.style.visibility = ''
-    image.parentElement?.classList.remove('no-image')
+    image.closest('.thumb')?.classList.remove('no-image')
   }
 
   /** The date column shows the creation date while the list is sorted by it. */
@@ -837,16 +837,25 @@
               </span>
             {:else if themed && !hasPicture(entry) && !prefersWindowsIcon(entry)}
               {@const size = Math.round(Math.min(thumbHeight * 0.72, 140))}
-              <span class="glyph" style:margin-bottom={`${-size * TRIM.file}px`}><FileIcon {entry} {size} /></span>
+              <span class="glyph" style:margin-bottom={`${-size * TRIM.file}px`}>
+                <FileIcon {entry} {size} />
+                {@render badge(entry)}
+              </span>
             {:else}
-              <img
-                src={thumbUrl(entry.path, thumbSize, entry.modified)}
-                alt=""
-                loading="lazy"
-                draggable="false"
-                onload={imageLoaded}
-                onerror={imageFailed}
-              />
+              <!-- The picture sits in a box of its own size, so the badge
+                   lands on its corner and not on the corner of the tile. -->
+              <span class="pic">
+                <img
+                  src={thumbUrl(entry.path, thumbSize, entry.modified)}
+                  alt=""
+                  loading="lazy"
+                  draggable="false"
+                  style:max-height={`${view === 'icons' ? 64 : thumbHeight}px`}
+                  onload={imageLoaded}
+                  onerror={imageFailed}
+                />
+                {@render badge(entry)}
+              </span>
             {/if}
           </span>
           {#if renaming === entry.path}
@@ -877,6 +886,13 @@
     <div class="message"><p>{emptyText}</p></div>
   {/if}
 </div>
+
+{#snippet badge(entry: Entry)}
+  {@const text = typeBadge(entry)}
+  {#if text}
+    <span class="badge" class:tiny={view === 'icons'}>{text}</span>
+  {/if}
+{/snippet}
 
 <style>
   .scroller {
@@ -1082,6 +1098,46 @@
   .thumb.small img {
     max-width: 64px;
     max-height: 64px;
+  }
+
+  .pic {
+    position: relative;
+    display: flex;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .glyph {
+    position: relative;
+  }
+
+  .badge {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: rgb(0 0 0 / 62%);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 14px;
+    letter-spacing: 0.03em;
+    pointer-events: none;
+    box-shadow: 0 1px 3px rgb(0 0 0 / 35%);
+  }
+
+  .badge.tiny {
+    top: 1px;
+    right: 1px;
+    padding: 0 3px;
+    font-size: 8px;
+    line-height: 11px;
+  }
+
+  .glyph .badge {
+    top: 0;
+    right: -2px;
   }
 
   .thumb .drive-icon {

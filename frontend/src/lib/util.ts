@@ -197,9 +197,16 @@ export function hasOwnIcon(entry: { dir: boolean; ext: string }): boolean {
   return !entry.dir && OWN_ICONS.has(entry.ext)
 }
 
-/** Files whose picture is their content, so a thumbnail beats any icon. */
+/** Files whose picture is their content, so a thumbnail beats any icon. PDFs
+ *  show their first page. */
 export function hasPicture(entry: { dir: boolean; ext: string }): boolean {
-  return !entry.dir && (IMAGES.has(entry.ext) || VIDEOS.has(entry.ext))
+  return !entry.dir && (IMAGES.has(entry.ext) || VIDEOS.has(entry.ext) || entry.ext === '.pdf')
+}
+
+/** The short type shown on the corner of a tile: "PDF", "JPG", "MP4". */
+export function typeBadge(entry: { dir: boolean; ext: string }): string {
+  if (entry.dir || entry.ext.length < 2) return ''
+  return entry.ext.slice(1, 6).toUpperCase()
 }
 const iconUrls = new Map<string, string>()
 

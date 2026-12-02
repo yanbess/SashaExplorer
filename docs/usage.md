@@ -67,10 +67,11 @@ file selected.
 - **Search:** type in the filter to filter the folder; press Enter to search its
   subfolders too. `*` and `?` work as in `*.jpg`. Escape goes back to the folder.
 - **Thumbnails and icons** come from Windows, so they match Explorer, videos and
-  documents included. They are saved in
-  `%LOCALAPPDATA%\SashaExplorer\Thumbnails2`, up to 1 GB, encrypted for the
-  current Windows user.
-- **Preview panel:** images, videos and audio with playback, the start of text
+  documents included; PDFs show their first page even without a PDF reader.
+  They are saved in `%LOCALAPPDATA%\SashaExplorer\Thumbnails2`, up to 1 GB,
+  encrypted for the current Windows user. Tiles carry a badge with the file
+  type in their top right corner.
+- **Preview panel:** images, a frame of videos, audio with playback, the start of text
   files, and file details. Videos and songs list their container, and each
   stream with its codec, resolution, frame rate, bitrate, bit depth, HDR,
   channels, sample rate, and language, plus subtitles and tags; photos list

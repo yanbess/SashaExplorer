@@ -23,7 +23,6 @@
     VIDEOS,
     WEB_AUDIO,
     WEB_IMAGES,
-    WEB_VIDEOS,
     samePath,
     parentPath,
   } from './util'
@@ -48,7 +47,7 @@
 
   let { folder, folderLabel, selected, count, types, sizes, drives, driveLabel, themed, bin }: Props = $props()
 
-  type Kind = 'image' | 'video' | 'audio' | 'text' | 'thumb'
+  type Kind = 'image' | 'audio' | 'text' | 'thumb'
 
   let single = $derived(selected.length === 1 ? selected[0] : null)
   /** A drive chosen in This PC, or the drive whose root the list shows. */
@@ -86,8 +85,8 @@
   function kindOf(entry: Entry): Kind {
     if (entry.dir) return 'thumb'
     if (WEB_IMAGES.has(entry.ext)) return 'image'
-    if (WEB_VIDEOS.has(entry.ext)) return 'video'
     if (WEB_AUDIO.has(entry.ext)) return 'audio'
+    // Videos show a frame, as in the list, and do not play here.
     if (IMAGES.has(entry.ext) || VIDEOS.has(entry.ext)) return 'thumb'
     if (TEXT_FILES.has(entry.ext) || (!entry.ext && entry.size < 1024 * 1024)) return 'text'
     return 'thumb'
@@ -177,10 +176,9 @@
     if (image.naturalWidth) dimensions = `${image.naturalWidth} × ${image.naturalHeight}`
   }
 
-  function videoLoaded(event: Event) {
-    const video = event.currentTarget as HTMLVideoElement
-    if (video.videoWidth) dimensions = `${video.videoWidth} × ${video.videoHeight}`
-    duration = formatDuration(video.duration)
+  function mediaDimensions(value: media.Info | null): string {
+    const source = value?.photo?.width ? value.photo : value?.video?.[0]
+    return source?.width ? `${source.width} × ${source.height}` : ''
   }
 
   function audioLoaded(event: Event) {
@@ -309,15 +307,6 @@
       {#key single.path + single.modified}
         {#if kind === 'image' && !mediaFailed}
           <img src={fileUrl(single.path)} alt={single.name} onload={imageLoaded} onerror={() => (mediaFailed = true)} />
-        {:else if kind === 'video' && !mediaFailed}
-          <!-- svelte-ignore a11y_media_has_caption -->
-          <video
-            src={fileUrl(single.path)}
-            controls
-            preload="metadata"
-            onloadedmetadata={videoLoaded}
-            onerror={() => (mediaFailed = true)}
-          ></video>
         {:else if kind === 'audio' && !mediaFailed}
           <div class="audio">
             <img class="icon-large" src={thumbUrl(single.path, 256, single.modified)} alt="" />
@@ -347,9 +336,9 @@
         <dt>Size</dt>
         <dd>{formatExactSize(single.size)}</dd>
       {/if}
-      {#if dimensions || info?.photo?.width}
+      {#if dimensions || mediaDimensions(info)}
         <dt>Dimensions</dt>
-        <dd>{dimensions || `${info?.photo?.width} × ${info?.photo?.height}`}</dd>
+        <dd>{dimensions || mediaDimensions(info)}</dd>
       {/if}
       {#if duration || info?.duration}
         <dt>Length</dt>
@@ -576,16 +565,10 @@
       repeating-conic-gradient(var(--checker-a) 0% 25%, var(--checker-b) 0% 50%) 50% / 20px 20px;
   }
 
-  .stage img,
-  .stage video {
+  .stage img {
     max-width: 100%;
     max-height: 100%;
     object-fit: contain;
-  }
-
-  .stage video {
-    width: 100%;
-    background: #000;
   }
 
   .stack img {

@@ -21,6 +21,15 @@ All notable changes to this project are written here. The format follows
   the edges.
 - A setting that pins the sidebar folders to the Quick access of Windows, so
   the open and save dialogs of other programs show them.
+- PDFs show their first page as a thumbnail, drawn by Windows itself, even
+  when no PDF reader adds thumbnails to Explorer.
+- Tiles in the icons and gallery views carry a small badge with the file type
+  in their top right corner.
+
+### Changed
+
+- The preview panel shows a frame of a video instead of playing it. Its size
+  and length come from the media details.
 
 ### Fixed
 

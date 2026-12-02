@@ -35,6 +35,11 @@ func (p *Pool) Thumbnail(path string, size int) (Image, error) {
 	if err == nil {
 		return image, nil
 	}
+	if IsPDF(path) {
+		if page, err := p.PDFThumbnail(path, size); err == nil {
+			return page, nil
+		}
+	}
 	image, err = p.shellImage(path, size, siigbfIconOnly)
 	image.Fallback = true
 	return image, err
