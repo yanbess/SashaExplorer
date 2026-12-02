@@ -203,6 +203,43 @@ export function hasPicture(entry: { dir: boolean; ext: string }): boolean {
   return !entry.dir && (IMAGES.has(entry.ext) || VIDEOS.has(entry.ext) || entry.ext === '.pdf')
 }
 
+const BADGE_COLORS: Record<string, string> = {}
+for (const [color, list] of [
+  ['#d92d3f', 'pdf'],
+  ['#9b6bdf', 'jpg jpeg jfif'],
+  ['#e8780c', 'gif'],
+  ['#a8890a', 'png'],
+  ['#c0549b', 'webp avif jxl'],
+  ['#d0558a', 'svg'],
+  ['#8a5cc4', 'heic heif tif tiff bmp ico'],
+  ['#6b5a8a', 'raw cr2 cr3 nef arw dng'],
+  ['#1f6fe0', 'mp4 m4v'],
+  ['#2b4fc0', 'mkv'],
+  ['#3a9ae0', 'mov'],
+  ['#1a8fb5', 'webm ogv'],
+  ['#3558a8', 'avi wmv flv'],
+  ['#4a78d0', 'mpg mpeg 3gp ts m2ts'],
+  ['#2a9d5b', 'mp3 m4a aac'],
+  ['#1f7a4a', 'flac wav aiff aif ape wv'],
+  ['#3a8f6a', 'ogg oga opus wma mid midi'],
+  ['#8a5a2b', 'zip rar 7z tar gz tgz bz2 xz zst cab'],
+  ['#2b579a', 'doc docx odt rtf'],
+  ['#217346', 'xls xlsx ods csv tsv'],
+  ['#c4462a', 'ppt pptx odp'],
+  ['#5a6b7d', 'txt md log json xml yaml yml ini'],
+  ['#3e7c8c', 'js ts tsx jsx go py cs cpp c h rs java html css svelte vue'],
+  ['#454d58', 'exe msi lnk bat cmd ps1'],
+  ['#5f6ad0', 'iso img vhd vhdx'],
+  ['#b0569e', 'ttf otf woff woff2'],
+]) {
+  for (const ext of list.split(' ')) BADGE_COLORS['.' + ext] = color
+}
+
+/** The color of a type's badge, or '' for the plain dark one. */
+export function badgeColor(ext: string): string {
+  return BADGE_COLORS[ext] ?? ''
+}
+
 /** The short type shown on the corner of a tile: "PDF", "JPG", "MP4". */
 export function typeBadge(entry: { dir: boolean; ext: string }): string {
   if (entry.dir || entry.ext.length < 2) return ''
